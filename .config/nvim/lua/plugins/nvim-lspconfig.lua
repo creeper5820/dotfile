@@ -6,6 +6,15 @@ return {
     },
     servers = {
 
+      jsonls = {
+        settings = {
+          json = {
+            format = { enable = true, keepLines = true },
+            keepLines = { enable = true },
+          },
+        },
+      },
+
       lua_ls = {
         on_attach = function(client)
           client.server_capabilities.semanticTokensProvider = nil
@@ -32,7 +41,7 @@ return {
           offsetEncoding = { "utf-16" },
         },
         cmd = {
-          "clangd",
+          "/usr/bin/clangd",
           "--background-index",
           "--header-insertion=never",
           "--completion-style=detailed",

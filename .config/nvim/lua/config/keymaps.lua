@@ -41,6 +41,42 @@ local function paste_from_system_clipboard()
   vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
 end
 
+-- copy visual selection file path and line/column range for agent context
+local function yank_visual_location()
+  local path = vim.fn.expand("%:p")
+  if path == "" then
+    vim.notify("No file path for current buffer", vim.log.levels.WARN)
+    return
+  end
+
+  local mode = vim.fn.mode()
+  local vpos = vim.fn.getpos("v")
+  local cpos = vim.fn.getpos(".")
+  local start_line, start_col = vpos[2], vpos[3]
+  local end_line, end_col = cpos[2], cpos[3]
+
+  if start_line > end_line or (start_line == end_line and start_col > end_col) then
+    start_line, end_line = end_line, start_line
+    start_col, end_col = end_col, start_col
+  end
+
+  local ref
+  if start_line ~= end_line then
+    ref = string.format("%s:L%d-L%d", path, start_line, end_line)
+  elseif mode == "V" then
+    ref = string.format("%s:L%d", path, start_line)
+  elseif start_col == end_col then
+    ref = string.format("%s:L%d:C%d", path, start_line, start_col)
+  else
+    ref = string.format("%s:L%d:C%d-C%d", path, start_line, start_col, end_col)
+  end
+
+  vim.fn.setreg("+", ref)
+  vim.fn.setreg("*", ref)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+  vim.notify("Copied: " .. ref)
+end
+
 -- saki, move.
 vim.api.nvim_set_keymap("i", "<A-h>", "<Left>", { noremap = true, silent = true })
 vim.api.nvim_set_keymap("i", "<A-k>", "<Up>", { noremap = true, silent = true })
@@ -90,6 +126,8 @@ vim.keymap.set("n", "<leader>fy", function()
   vim.notify("Copied: " .. path)
 end, { desc = "Yank current file full path" })
 
+vim.keymap.set("x", "Y", yank_visual_location, { desc = "Yank file path and selection range" })
+
 -- switch window
 local function switch_window(dir)
   vim.cmd("wincmd " .. dir)
@@ -105,4 +143,5 @@ vim.keymap.set({ "n", "i", "t", "v" }, "<C-l>", function()
 end, { desc = "Switch to right window" })
 
 -- cv engineer
-vim.keymap.set({ "i", "t" }, "<C-v>", paste_from_system_clipboard, { desc = "Paste from system clipboard" })
+vim.keymap.set("i", "<C-v>", paste_from_system_clipboard, { desc = "Paste from system clipboard" })
+vim.keymap.set("t", "<C-S-v>", paste_from_system_clipboard, { desc = "Paste from system clipboard" })
